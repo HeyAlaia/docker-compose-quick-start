@@ -1,0 +1,42 @@
+services:
+  example-redis:
+    container_name: example-redis
+    image: redis
+    restart: always
+    # ports:
+    #   - 6379:6379
+    networks:
+      - spring_cloud_default
+
+  example-boot:
+    build:
+      context: ./example-boot
+    restart: always
+    container_name: example-boot
+    image: example-boot
+    # ports:
+    #   - 9999:9999
+    extra_hosts:
+      - "example-register:192.168.1.198"
+    volumes:
+      - ./cryptoContent.key:/data/example-boot/cryptoContent.key
+    networks:
+      - spring_cloud_default
+
+  example-ui:
+    build:
+      context: ./example-ui
+    restart: always
+    container_name: example-ui
+    image: example-ui
+    external_links:
+      - example-boot
+    networks:
+      - spring_cloud_default
+    ports:
+      - 80:80
+
+networks:
+  spring_cloud_default:
+    name: spring_cloud_default
+    driver: bridge

@@ -1,0 +1,85 @@
+# 使用说明 V5.9
+# 1. 使用docker-compose  宿主机不需要配置host来发现
+# 2. 无需修改源码，根目录  docker-compose up 即可
+# 3. 静静等待服务启动
+services:
+  example-auth-mysql:
+    build:
+      context: ./db
+    environment:
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_ROOT_PASSWORD: root
+    restart: always
+    container_name: example-auth-mysql
+    image: example-auth-mysql
+    command: --lower_case_table_names=1
+    volumes:
+      - ./example-auth-mysql:/var/lib/mysql
+    # ports:
+    #   - 3306:3306
+    networks:
+      - spring_cloud_default
+
+  example-auth-redis:
+    container_name: example-auth-redis
+    image: redis
+    restart: always
+    # ports:
+    #   - 6379:6379
+    networks:
+      - spring_cloud_default
+
+  example-boot:
+    build:
+      context: ./example-boot
+    restart: always
+    container_name: example-boot
+    image: example-boot
+    volumes:
+      - ./FileDownloads/:/data/Downloads/
+    # ports:
+    #   - 9999:9999
+    networks:
+      - spring_cloud_default
+
+  example-boot-ui:
+    build:
+      context: ./example-boot-ui
+    restart: always
+    container_name: example-boot-ui
+    image: example-boot-ui
+    # external_links:
+    #   - example-boot
+    extra_hosts:
+      - "example-redis:192.168.1.197"
+    networks:
+      - spring_cloud_default
+    ports:
+      - 80:80
+      - 3306:3306
+      - 6379:6379
+      - 8848:8848
+      - 9848:9848
+      - 18080:18080
+
+  example-register:
+    image: nacos:3.0.2
+    container_name: example-register
+    env_file:
+      - ./example-register/nacos-standalone-mysql.env
+    volumes:
+      - ./standalone-logs/:/home/nacos/logs
+    # ports:
+    #   - "8080:8080"
+    #   - "8848:8848"
+    #   - "9848:9848"
+    restart: always
+    extra_hosts:
+      - "example-mysql:192.168.1.197"
+    networks:
+      - spring_cloud_default
+
+networks:
+  spring_cloud_default:
+    name: spring_cloud_default
+    driver: bridge
